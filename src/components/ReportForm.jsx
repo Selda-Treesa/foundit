@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Upload, X } from 'lucide-react';
 import Field from './Field';
 import MatchList from './MatchList';
@@ -17,8 +17,7 @@ const emptyValues = () => ({
   contactName: '', whatsapp: '+91 ', whatsappConsent: false, email: '', emailConsent: false,
 });
 
-export default function ReportForm({ type }) {
-  const navigate = useNavigate();
+export default function ReportForm({ type, onTypeChange }) {
   const [values, setValues] = useState(emptyValues);
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
@@ -31,8 +30,6 @@ export default function ReportForm({ type }) {
   const lock = useRef(false);
   const uploaded = useRef(null); // reuse the upload if saving the listing has to be retried
   const found = type === ITEM_TYPES.FOUND;
-
-  useEffect(() => setCreated(null), [type]);
 
   useEffect(() => {
     if (!imageFile) {
@@ -117,9 +114,9 @@ export default function ReportForm({ type }) {
     return (
       <div className="report-success">
         <div className="banner banner-success" role="status">
-          <p><strong>Your {created.type} report is live.</strong> “{created.title}” is now on the board.</p>
+          <p><strong>Your {created.type} item is posted.</strong> “{created.title}” is now on the board.</p>
           <p>
-            Save this management code. It is the only way to mark the listing as returned, and it is not shown again.
+            Save this management code. You need it to remove the listing or mark it returned, and it is not shown again.
             It is also remembered in this browser.
           </p>
           <p><code className="manage-code">{created.code}</code></p>
@@ -127,7 +124,7 @@ export default function ReportForm({ type }) {
             <Link to={`/items/${created.id}`} className="btn btn-primary btn-sm">View listing</Link>
             <Link to="/browse" className="btn btn-outline btn-sm">Browse listings</Link>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCreated(null)}>
-              Submit another report
+              Post another item
             </button>
           </div>
         </div>
@@ -141,13 +138,13 @@ export default function ReportForm({ type }) {
       {submitError ? <div className="banner banner-error" role="alert">{submitError}</div> : null}
 
       <fieldset className="fieldset">
-        <legend className="form-label">Report type</legend>
+        <legend className="form-label">What are you posting?</legend>
         <div className="type-toggle-row">
           {[['lost', 'Lost item', 'Something you misplaced'], ['found', 'Found item', 'Something you picked up']].map(
             ([value, label, hint]) => (
               <label key={value} className={`type-option${type === value ? ' is-selected' : ''}`}>
                 <input type="radio" name="type" className="sr-only" checked={type === value} disabled={busy}
-                  onChange={() => navigate(`/report/${value}`, { replace: true })} />
+                  onChange={() => { onTypeChange(value); setErrors({}); }} />
                 <span className="type-option-title">{label}</span>
                 <span className="type-option-desc">{hint}</span>
               </label>
@@ -180,7 +177,7 @@ export default function ReportForm({ type }) {
           placeholder="e.g. Main Library, 2nd floor" />}
       </Field>
 
-      <Field id="description" label="Description" required error={errors.description}
+      <Field id="description" label={found ? 'Describe what you found' : 'Describe what you lost'} required error={errors.description}
         hint="This is public. Leave out phone numbers, email addresses and ID numbers.">
         {(a) => <textarea {...a} {...bind('description')} className="textarea-input" maxLength={DESCRIPTION_MAX}
           placeholder="Colour, brand, stickers or other details" />}
@@ -246,7 +243,7 @@ export default function ReportForm({ type }) {
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={busy || !isSupabaseConfigured}>
-          {busy ? status || 'Submitting…' : found ? 'Submit found report' : 'Submit lost report'}
+          {busy ? status || 'Posting…' : found ? 'Post found item' : 'Post lost item'}
         </button>
         <Link to="/browse" className="btn btn-outline">Cancel</Link>
       </div>

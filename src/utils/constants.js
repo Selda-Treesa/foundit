@@ -18,6 +18,7 @@ export const ITEM_TYPES = {
 export const ITEM_STATUSES = {
   OPEN: 'open',
   RETURNED: 'returned',
+  WITHDRAWN: 'withdrawn',
 };
 
 export const PAGE_SIZE = 12;

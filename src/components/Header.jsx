@@ -38,16 +38,10 @@ export default function Header() {
             Browse
           </NavLink>
           <NavLink
-            to="/report/lost"
+            to="/post"
             className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}
           >
-            Report Lost
-          </NavLink>
-          <NavLink
-            to="/report/found"
-            className={({ isActive }) => `nav-link${isActive ? ' is-active' : ''}`}
-          >
-            Report Found
+            Post an Item
           </NavLink>
         </nav>
 
@@ -72,13 +66,10 @@ export default function Header() {
           Home
         </Link>
         <Link to="/browse" className="mobile-nav-link">
-          Browse Listings
+          Browse
         </Link>
-        <Link to="/report/lost" className="mobile-nav-link">
-          Report Lost Item
-        </Link>
-        <Link to="/report/found" className="mobile-nav-link">
-          Report Found Item
+        <Link to="/post" className="mobile-nav-link">
+          Post an Item
         </Link>
       </nav>
     </header>

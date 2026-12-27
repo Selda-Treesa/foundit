@@ -12,8 +12,12 @@ export function toUserFriendlyError(error, fallback = 'Something went wrong. Ple
     return message;
   }
 
+  if (code === 'PT429') {
+    return 'Too many attempts from this network. Please wait a while and try again.';
+  }
+
   if (code === 'PGRST202' || code === 'PGRST205' || code === '42703') {
-    return 'The database is out of date. Run supabase/migrations/003_day2.sql in the Supabase SQL Editor.';
+    return 'The database is out of date. Run supabase/migrations/004_manage_and_limits.sql in the Supabase SQL Editor.';
   }
 
   if (code === '23514') {
@@ -21,7 +25,7 @@ export function toUserFriendlyError(error, fallback = 'Something went wrong. Ple
   }
 
   if (code === '42501' || message.toLowerCase().includes('row-level security')) {
-    return 'Permission denied by database policy. Check that all three SQL migrations have been run in Supabase.';
+    return 'Permission denied by database policy. Check that all four SQL migrations have been run in Supabase.';
   }
 
   if (code === '42P01' || message.toLowerCase().includes('relation') && message.includes('does not exist')) {

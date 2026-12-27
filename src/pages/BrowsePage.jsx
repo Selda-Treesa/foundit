@@ -115,7 +115,7 @@ export default function BrowsePage() {
       </section>
 
       <div className="home-notice-wrap"><ConfigNotice /></div>
-      {state?.removed ? <div className="banner banner-success" role="status">Listing removed from the board.</div> : null}
+      {state?.message ? <div className="banner banner-success" role="status">{state.message}</div> : null}
 
       <section className="filters-bar" aria-label="Search and filter listings">
         <form className="search-form" role="search" onSubmit={(e) => { e.preventDefault(); update({}); }}>
@@ -175,12 +175,11 @@ export default function BrowsePage() {
         <div className="state-panel">
           <h2 className="state-panel-title">{hasFilters ? 'No matching listings' : 'No listings yet'}</h2>
           <p className="state-panel-body">
-            {hasFilters ? 'Remove a filter or try a broader word.' : 'Post the first lost or found report.'}
+            {hasFilters ? 'Remove a filter or try a broader word.' : 'Post the first lost or found item.'}
           </p>
           <div className="state-panel-actions">
             {hasFilters ? <button type="button" className="btn btn-outline" onClick={clearAll}>Clear all filters</button> : null}
-            <Link to="/report/lost" className="btn btn-primary">Report Lost Item</Link>
-            <Link to="/report/found" className="btn btn-secondary">Report Found Item</Link>
+            <Link to="/post" className="btn btn-primary">Post an Item</Link>
           </div>
         </div>
       ) : (

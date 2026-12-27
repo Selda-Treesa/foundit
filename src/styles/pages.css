@@ -528,7 +528,8 @@
 .category-link { display: flex; align-items: center; gap: 12px; min-height: 52px;
   border-bottom: 1px solid var(--border-subtle); font-weight: 500; }
 .category-link:hover { color: var(--primary-dark); border-bottom-color: var(--primary-dark); }
-.cta-band { margin-top: 56px; padding: 36px 24px; background: var(--bg-secondary); border-radius: var(--radius-md); }
+.manage-actions { margin-top: 0; }
+.manage-actions [aria-pressed="true"] { background: var(--bg-secondary); }
 .fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fieldset legend { margin-bottom: 8px; padding: 0; }
 .type-option:focus-within { outline: 2px solid var(--border-focus); outline-offset: 2px; }

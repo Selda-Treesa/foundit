@@ -119,11 +119,13 @@ export async function getListingContact(itemId, channel) {
   return data;
 }
 
-export async function markReturned(itemId, code) {
-  const { data, error } = await assertSupabaseClient().rpc('mark_item_returned', {
+/** action is 'return' or 'withdraw'. Resolves to 'ok', 'invalid' or 'rate_limited'. */
+export async function manageListing(itemId, code, action) {
+  const { data, error } = await assertSupabaseClient().rpc('manage_listing', {
     p_item_id: itemId,
     p_code: code,
+    p_action: action,
   });
   if (error) throw error;
-  return data === true;
+  return data;
 }

@@ -4,10 +4,9 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import BrowsePage from './pages/BrowsePage';
-import ReportPage from './pages/ReportPage';
+import PostPage from './pages/PostPage';
 import ItemDetailPage from './pages/ItemDetailPage';
 import NotFoundPage from './pages/NotFoundPage';
-import { ITEM_TYPES } from './utils/constants';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -23,15 +22,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/browse" element={<BrowsePage />} />
-          <Route path="/report" element={<Navigate to="/report/lost" replace />} />
-          <Route
-            path="/report/lost"
-            element={<ReportPage defaultType={ITEM_TYPES.LOST} />}
-          />
-          <Route
-            path="/report/found"
-            element={<ReportPage defaultType={ITEM_TYPES.FOUND} />}
-          />
+          <Route path="/post" element={<PostPage />} />
+          {/* Old links keep working */}
+          <Route path="/report/found" element={<Navigate to="/post?type=found" replace />} />
+          <Route path="/report/*" element={<Navigate to="/post" replace />} />
           <Route path="/items/:id" element={<ItemDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

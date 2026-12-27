@@ -13,8 +13,7 @@ export default function Footer() {
 
         <nav className="footer-links" aria-label="Footer">
           <Link to="/browse">Browse listings</Link>
-          <Link to="/report/lost">Report lost</Link>
-          <Link to="/report/found">Report found</Link>
+          <Link to="/post">Post an item</Link>
         </nav>
       </div>
     </footer>
