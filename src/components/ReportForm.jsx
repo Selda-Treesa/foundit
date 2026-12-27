@@ -1,52 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Upload, X } from 'lucide-react';
-import {
-  CATEGORIES,
-  DESCRIPTION_MAX,
-  ITEM_TYPES,
-  LOCATION_MAX,
-  TITLE_MAX,
-} from '../utils/constants';
-import {
-  getMaxSelectableDate,
-  getTodayDateInput,
-  validateImageFile,
-  validateItemForm,
-} from '../utils/validation';
+import Field from './Field';
+import MatchList from './MatchList';
+import { CATEGORIES, DESCRIPTION_MAX, ITEM_TYPES, LOCATION_MAX, TITLE_MAX } from '../utils/constants';
+import { getMaxSelectableDate, getTodayDateInput, validateImageFile, validateItemForm } from '../utils/validation';
 import { formatFileSize } from '../utils/formatting';
 import { toUserFriendlyError } from '../utils/errors';
-import { createItem } from '../services/itemsService';
+import { saveManageCode } from '../utils/manageCodes';
+import { createListing } from '../services/itemsService';
 import { uploadItemImage } from '../services/storageService';
 import { isSupabaseConfigured } from '../services/supabase';
 
-export default function ReportForm({ initialType = ITEM_TYPES.LOST }) {
-  const normalizedInitial =
-    initialType === ITEM_TYPES.FOUND ? ITEM_TYPES.FOUND : ITEM_TYPES.LOST;
+const emptyValues = () => ({
+  title: '', category: '', location: '', itemDate: getTodayDateInput(), description: '',
+  contactName: '', whatsapp: '+91 ', whatsappConsent: false, email: '', emailConsent: false,
+});
 
-  const [type, setType] = useState(normalizedInitial);
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('');
-  const [location, setLocation] = useState('');
-  const [itemDate, setItemDate] = useState(getTodayDateInput());
-  const [description, setDescription] = useState('');
+export default function ReportForm({ type }) {
+  const navigate = useNavigate();
+  const [values, setValues] = useState(emptyValues);
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
-
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
-  const [statusMessage, setStatusMessage] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createdItem, setCreatedItem] = useState(null);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(null);
+  const fileInput = useRef(null);
+  const lock = useRef(false);
+  const uploaded = useRef(null); // reuse the upload if saving the listing has to be retried
+  const found = type === ITEM_TYPES.FOUND;
 
-  const fileInputRef = useRef(null);
-  const submittingRef = useRef(false);
-
-  useEffect(() => {
-    setType(normalizedInitial);
-    setCreatedItem(null);
-    setSubmitError('');
-  }, [normalizedInitial]);
+  useEffect(() => setCreated(null), [type]);
 
   useEffect(() => {
     if (!imageFile) {
@@ -58,416 +44,211 @@ export default function ReportForm({ initialType = ITEM_TYPES.LOST }) {
     return () => URL.revokeObjectURL(url);
   }, [imageFile]);
 
-  function clearFieldError(name) {
-    setFieldErrors((prev) => {
-      if (!prev[name]) return prev;
-      const next = { ...prev };
-      delete next[name];
-      return next;
-    });
+  function set(name, value) {
+    setValues((v) => ({ ...v, [name]: value }));
+    setErrors((e) => ({ ...e, [name]: undefined, contactMethod: undefined }));
   }
+  const bind = (name) => ({
+    name,
+    value: values[name],
+    disabled: busy,
+    onChange: (e) => set(name, e.target.value),
+  });
 
-  function handleFileChange(event) {
-    const file = event.target.files?.[0] || null;
-    if (!file) return;
-
-    const validationError = validateImageFile(file);
-    if (validationError) {
-      setImageFile(null);
-      setFieldErrors((prev) => ({ ...prev, imageFile: validationError }));
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-
-    setImageFile(file);
-    clearFieldError('imageFile');
-  }
-
-  function handleRemoveFile() {
+  function removeImage() {
     setImageFile(null);
-    clearFieldError('imageFile');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    setErrors((e) => ({ ...e, imageFile: undefined }));
+    if (fileInput.current) fileInput.current.value = '';
   }
 
-  function handleResetForm() {
-    setTitle('');
-    setCategory('');
-    setLocation('');
-    setItemDate(getTodayDateInput());
-    setDescription('');
-    handleRemoveFile();
-    setFieldErrors({});
-    setSubmitError('');
-    setStatusMessage('');
-    setCreatedItem(null);
+  function handleFile(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const problem = validateImageFile(file);
+    if (problem) removeImage();
+    else setImageFile(file);
+    setErrors((e) => ({ ...e, imageFile: problem || undefined }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (submittingRef.current) return;
-
+    if (lock.current) return;
+    const form = event.currentTarget;
     setSubmitError('');
-    setStatusMessage('');
-    setCreatedItem(null);
-
-    const errors = validateItemForm({
-      type,
-      title,
-      category,
-      location,
-      description,
-      itemDate,
-      imageFile,
-    });
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
+    const problems = validateItemForm({ ...values, type, imageFile });
+    setErrors(problems);
+    if (Object.keys(problems).length) {
+      requestAnimationFrame(() => (form.querySelector('[aria-invalid="true"]') || form.querySelector('.form-error'))?.focus());
       return;
     }
 
-    setFieldErrors({});
-    submittingRef.current = true;
-    setIsSubmitting(true);
-
+    lock.current = true;
+    setBusy(true);
     try {
-      let uploadedImageUrl = null;
-
+      let imageUrl = null;
       if (imageFile) {
-        setStatusMessage('Uploading photograph…');
-        uploadedImageUrl = await uploadItemImage(imageFile);
+        if (uploaded.current?.file !== imageFile) {
+          setStatus('Uploading photograph…');
+          uploaded.current = { file: imageFile, url: await uploadItemImage(imageFile) };
+        }
+        imageUrl = uploaded.current.url;
       }
-
-      setStatusMessage('Saving listing to noticeboard…');
-      const saved = await createItem({
-        type,
-        title,
-        category,
-        location,
-        description,
-        itemDate,
-        imageUrl: uploadedImageUrl,
+      setStatus('Saving listing…');
+      const result = await createListing({ ...values, type, imageUrl });
+      saveManageCode(result.id, result.manage_code);
+      setCreated({
+        id: result.id, code: result.manage_code, type, status: 'open',
+        title: values.title.trim(), category: values.category, location: values.location.trim(),
+        description: values.description.trim(), item_date: values.itemDate,
       });
-
-      setCreatedItem(saved);
-      setTitle('');
-      setCategory('');
-      setLocation('');
-      setItemDate(getTodayDateInput());
-      setDescription('');
-      handleRemoveFile();
-      setStatusMessage('');
-    } catch (error) {
-      setSubmitError(toUserFriendlyError(error));
-      setStatusMessage('');
+      setValues(emptyValues());
+      removeImage();
+      window.scrollTo(0, 0);
+    } catch (err) {
+      setSubmitError(toUserFriendlyError(err));
     } finally {
-      submittingRef.current = false;
-      setIsSubmitting(false);
+      lock.current = false;
+      setBusy(false);
+      setStatus('');
     }
   }
 
-  if (createdItem) {
+  if (created) {
     return (
-      <div className="report-form-card">
-        <div className="banner banner-success" role="status" aria-live="polite">
-          <div className="banner-content">
-            <p>
-              <strong>Your {createdItem.type} report is live on the noticeboard.</strong>
-            </p>
-            <p>
-              &ldquo;{createdItem.title}&rdquo; has been saved under {createdItem.category} at{' '}
-              {createdItem.location}.
-            </p>
-            <div className="banner-actions">
-              <Link to={`/items/${createdItem.id}`} className="btn btn-primary btn-sm">
-                View Listing
-              </Link>
-              <Link to="/browse" className="btn btn-outline btn-sm">
-                Browse All Listings
-              </Link>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleResetForm}
-              >
-                Submit Another Report
-              </button>
-            </div>
+      <div className="report-success">
+        <div className="banner banner-success" role="status">
+          <p><strong>Your {created.type} report is live.</strong> “{created.title}” is now on the board.</p>
+          <p>
+            Save this management code. It is the only way to mark the listing as returned, and it is not shown again.
+            It is also remembered in this browser.
+          </p>
+          <p><code className="manage-code">{created.code}</code></p>
+          <div className="banner-actions">
+            <Link to={`/items/${created.id}`} className="btn btn-primary btn-sm">View listing</Link>
+            <Link to="/browse" className="btn btn-outline btn-sm">Browse listings</Link>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCreated(null)}>
+              Submit another report
+            </button>
           </div>
         </div>
+        {created.type === 'lost' ? <MatchList lostItem={created} /> : null}
       </div>
     );
   }
 
   return (
-    <form className="report-form-card" onSubmit={handleSubmit} noValidate>
-      <div className="form-grid">
-        {submitError ? (
-          <div className="banner banner-error" role="alert">
-            <p>{submitError}</p>
-          </div>
-        ) : null}
+    <form className="report-form-card form-grid" onSubmit={handleSubmit} noValidate>
+      {submitError ? <div className="banner banner-error" role="alert">{submitError}</div> : null}
 
-        <div className="form-field">
-          <span className="form-label">
-            Report type<span className="form-required">*</span>
-          </span>
-          <div className="type-toggle-row" role="radiogroup" aria-label="Report type">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={type === ITEM_TYPES.LOST}
-              className={`type-option${type === ITEM_TYPES.LOST ? ' is-selected' : ''}`}
-              disabled={isSubmitting}
-              onClick={() => {
-                setType(ITEM_TYPES.LOST);
-                clearFieldError('type');
-              }}
-            >
-              <span className="type-option-title">Lost item</span>
-              <span className="type-option-desc">Something you misplaced on campus</span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={type === ITEM_TYPES.FOUND}
-              className={`type-option${type === ITEM_TYPES.FOUND ? ' is-selected' : ''}`}
-              disabled={isSubmitting}
-              onClick={() => {
-                setType(ITEM_TYPES.FOUND);
-                clearFieldError('type');
-              }}
-            >
-              <span className="type-option-title">Found item</span>
-              <span className="type-option-desc">Something you picked up or spotted</span>
-            </button>
-          </div>
-          {fieldErrors.type ? <p className="form-error">{fieldErrors.type}</p> : null}
+      <fieldset className="fieldset">
+        <legend className="form-label">Report type</legend>
+        <div className="type-toggle-row">
+          {[['lost', 'Lost item', 'Something you misplaced'], ['found', 'Found item', 'Something you picked up']].map(
+            ([value, label, hint]) => (
+              <label key={value} className={`type-option${type === value ? ' is-selected' : ''}`}>
+                <input type="radio" name="type" className="sr-only" checked={type === value} disabled={busy}
+                  onChange={() => navigate(`/report/${value}`, { replace: true })} />
+                <span className="type-option-title">{label}</span>
+                <span className="type-option-desc">{hint}</span>
+              </label>
+            )
+          )}
         </div>
+      </fieldset>
 
-        <div className="form-field">
-          <label className="form-label" htmlFor="item-title">
-            Item name<span className="form-required">*</span>
-          </label>
-          <input
-            id="item-title"
-            name="title"
-            type="text"
-            className="text-input"
-            maxLength={TITLE_MAX}
-            placeholder={
-              type === ITEM_TYPES.FOUND
-                ? 'e.g. Silver reading glasses in brown case'
-                : 'e.g. Dark green insulated water bottle'
-            }
-            value={title}
-            disabled={isSubmitting}
-            aria-invalid={Boolean(fieldErrors.title)}
-            aria-describedby={fieldErrors.title ? 'item-title-error' : undefined}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              clearFieldError('title');
-            }}
-          />
-          {fieldErrors.title ? (
-            <p id="item-title-error" className="form-error">
-              {fieldErrors.title}
-            </p>
-          ) : null}
-        </div>
+      <Field id="title" label="Item name" required error={errors.title}>
+        {(a) => <input {...a} {...bind('title')} className="text-input" maxLength={TITLE_MAX}
+          placeholder={found ? 'e.g. Silver glasses in a brown case' : 'e.g. Black leather wallet'} />}
+      </Field>
 
-        <div className="form-row-2">
-          <div className="form-field">
-            <label className="form-label" htmlFor="item-category">
-              Category<span className="form-required">*</span>
-            </label>
-            <select
-              id="item-category"
-              name="category"
-              className="select-input"
-              value={category}
-              disabled={isSubmitting}
-              aria-invalid={Boolean(fieldErrors.category)}
-              aria-describedby={fieldErrors.category ? 'item-category-error' : undefined}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                clearFieldError('category');
-              }}
-            >
+      <div className="form-row-2">
+        <Field id="category" label="Category" required error={errors.category}>
+          {(a) => (
+            <select {...a} {...bind('category')} className="select-input">
               <option value="">Select a category</option>
-              {CATEGORIES.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
+              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </select>
-            {fieldErrors.category ? (
-              <p id="item-category-error" className="form-error">
-                {fieldErrors.category}
-              </p>
-            ) : null}
-          </div>
+          )}
+        </Field>
+        <Field id="itemDate" label={found ? 'Date found' : 'Date lost'} required error={errors.itemDate}>
+          {(a) => <input {...a} {...bind('itemDate')} type="date" className="text-input" max={getMaxSelectableDate()} />}
+        </Field>
+      </div>
 
-          <div className="form-field">
-            <label className="form-label" htmlFor="item-date">
-              Date {type === ITEM_TYPES.FOUND ? 'found' : 'lost'}
-            </label>
-            <input
-              id="item-date"
-              name="itemDate"
-              type="date"
-              className="text-input tabular-nums"
-              max={getMaxSelectableDate()}
-              value={itemDate}
-              disabled={isSubmitting}
-              aria-invalid={Boolean(fieldErrors.itemDate)}
-              aria-describedby={fieldErrors.itemDate ? 'item-date-error' : undefined}
-              onChange={(e) => {
-                setItemDate(e.target.value);
-                clearFieldError('itemDate');
-              }}
-            />
-            {fieldErrors.itemDate ? (
-              <p id="item-date-error" className="form-error">
-                {fieldErrors.itemDate}
-              </p>
-            ) : null}
-          </div>
-        </div>
+      <Field id="location" label={found ? 'Where you found it' : 'Where you lost it'} required error={errors.location}>
+        {(a) => <input {...a} {...bind('location')} className="text-input" maxLength={LOCATION_MAX}
+          placeholder="e.g. Main Library, 2nd floor" />}
+      </Field>
 
-        <div className="form-field">
-          <label className="form-label" htmlFor="item-location">
-            Location<span className="form-required">*</span>
-          </label>
-          <input
-            id="item-location"
-            name="location"
-            type="text"
-            className="text-input"
-            maxLength={LOCATION_MAX}
-            placeholder="e.g. Main Library, 2nd floor reading room"
-            value={location}
-            disabled={isSubmitting}
-            aria-invalid={Boolean(fieldErrors.location)}
-            aria-describedby={fieldErrors.location ? 'item-location-error' : undefined}
-            onChange={(e) => {
-              setLocation(e.target.value);
-              clearFieldError('location');
-            }}
-          />
-          {fieldErrors.location ? (
-            <p id="item-location-error" className="form-error">
-              {fieldErrors.location}
-            </p>
-          ) : null}
-        </div>
+      <Field id="description" label="Description" required error={errors.description}
+        hint="This is public. Leave out phone numbers, email addresses and ID numbers.">
+        {(a) => <textarea {...a} {...bind('description')} className="textarea-input" maxLength={DESCRIPTION_MAX}
+          placeholder="Colour, brand, stickers or other details" />}
+      </Field>
 
-        <div className="form-field">
-          <label className="form-label" htmlFor="item-description">
-            Description
-          </label>
-          <textarea
-            id="item-description"
-            name="description"
-            className="textarea-input"
-            maxLength={DESCRIPTION_MAX}
-            placeholder="Share helpful details like color, stickers, brand, or where exactly you saw it."
-            value={description}
-            disabled={isSubmitting}
-            aria-invalid={Boolean(fieldErrors.description)}
-            aria-describedby="item-description-hint"
-            onChange={(e) => {
-              setDescription(e.target.value);
-              clearFieldError('description');
-            }}
-          />
-          <p id="item-description-hint" className="form-hint">
-            Descriptions are public. Do not include phone numbers, email addresses, or ID
-            numbers.
-          </p>
-          <p className="form-counter tabular-nums">
-            {description.length} / {DESCRIPTION_MAX}
-          </p>
-          {fieldErrors.description ? (
-            <p className="form-error">{fieldErrors.description}</p>
-          ) : null}
-        </div>
-
-        <div className="form-field">
-          <label className="form-label" htmlFor="item-photo">
-            Item photograph <span className="form-hint">(optional)</span>
-          </label>
-          <div className="upload-box">
-            <input
-              ref={fileInputRef}
-              id="item-photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-              className="sr-only"
-              disabled={isSubmitting}
-              onChange={handleFileChange}
-            />
-
-            {previewUrl && imageFile ? (
-              <div className="upload-preview">
-                <div className="upload-preview-frame">
-                  <img
-                    src={previewUrl}
-                    alt="Selected item preview"
-                    className="upload-preview-img"
-                  />
-                </div>
-                <div className="upload-preview-meta">
-                  <span>
-                    {imageFile.name} · {formatFileSize(imageFile.size)}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    disabled={isSubmitting}
-                    onClick={handleRemoveFile}
-                  >
-                    <X size={15} aria-hidden="true" />
-                    Remove photo
-                  </button>
-                </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor="photo">Photograph (optional)</label>
+        <div className="upload-box">
+          <input ref={fileInput} id="photo" type="file" className="sr-only" disabled={busy} onChange={handleFile}
+            accept="image/jpeg,image/png,image/webp" />
+          {previewUrl && imageFile ? (
+            <div className="upload-preview">
+              <div className="upload-preview-frame">
+                <img src={previewUrl} alt="Selected item preview" className="upload-preview-img" />
               </div>
-            ) : (
-              <button
-                type="button"
-                className="upload-trigger"
-                disabled={isSubmitting}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload size={22} strokeWidth={1.6} aria-hidden="true" />
-                <span>Choose a JPG, PNG, or WEBP photograph</span>
-                <span className="form-hint">Maximum file size: 5 MB</span>
-              </button>
-            )}
-          </div>
-          {fieldErrors.imageFile ? (
-            <p className="form-error">{fieldErrors.imageFile}</p>
-          ) : null}
+              <div className="upload-preview-meta">
+                <span>{imageFile.name}, {formatFileSize(imageFile.size)}</span>
+                <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                  onClick={() => fileInput.current?.click()}>Replace photo</button>
+                <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={removeImage}>
+                  <X size={15} aria-hidden="true" /> Remove photo
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="upload-trigger" disabled={busy} onClick={() => fileInput.current?.click()}>
+              <Upload size={22} strokeWidth={1.6} aria-hidden="true" />
+              <span>Choose a JPG, PNG or WEBP photograph</span>
+              <span className="form-hint">Maximum 5 MB</span>
+            </button>
+          )}
         </div>
+        {errors.imageFile ? <p className="form-error" role="alert">{errors.imageFile}</p> : null}
+      </div>
 
-        <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {isSubmitting
-              ? statusMessage || 'Submitting…'
-              : type === ITEM_TYPES.FOUND
-                ? 'Submit Found Report'
-                : 'Submit Lost Report'}
-          </button>
-          <Link to="/browse" className="btn btn-outline">
-            Cancel
-          </Link>
-          {!isSupabaseConfigured ? (
-            <span className="form-hint">
-              Connect Supabase in .env to save reports.
-            </span>
-          ) : null}
-        </div>
+      <fieldset className="fieldset form-grid">
+        <legend className="panel-title">How people can reach you</legend>
+        <Field id="contactName" label="Contact name" required error={errors.contactName}
+          hint="Kept private. It is not shown on the listing.">
+          {(a) => <input {...a} {...bind('contactName')} className="text-input" maxLength={80} autoComplete="name" />}
+        </Field>
+        <Field id="whatsapp" label="WhatsApp number with country code" error={errors.whatsapp}
+          hint="Saved only if you tick the box below.">
+          {(a) => <input {...a} {...bind('whatsapp')} type="tel" className="text-input" maxLength={24} autoComplete="tel" />}
+        </Field>
+        <label className="check-row">
+          <input type="checkbox" checked={values.whatsappConsent} disabled={busy}
+            onChange={(e) => set('whatsappConsent', e.target.checked)} />
+          <span>
+            I agree to be contacted on WhatsApp about this listing. Anyone who uses the contact button will get my number.
+          </span>
+        </label>
+        <Field id="email" label="Email (optional)" error={errors.email}>
+          {(a) => <input {...a} {...bind('email')} type="email" className="text-input" maxLength={254} autoComplete="email" />}
+        </Field>
+        <label className="check-row">
+          <input type="checkbox" checked={values.emailConsent} disabled={busy}
+            onChange={(e) => set('emailConsent', e.target.checked)} />
+          <span>Let people who want to contact me about this listing see my email.</span>
+        </label>
+        {errors.contactMethod ? <p className="form-error" role="alert" tabIndex={-1}>{errors.contactMethod}</p> : null}
+      </fieldset>
+
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary" disabled={busy || !isSupabaseConfigured}>
+          {busy ? status || 'Submitting…' : found ? 'Submit found report' : 'Submit lost report'}
+        </button>
+        <Link to="/browse" className="btn btn-outline">Cancel</Link>
       </div>
     </form>
   );

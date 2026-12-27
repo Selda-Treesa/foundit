@@ -1,10 +1,12 @@
 export const CATEGORIES = [
   'Electronics',
-  'Accessories',
-  'Books & Stationery',
+  'ID Cards',
+  'Books and Notes',
+  'Bags',
   'Clothing',
-  'ID Cards & Documents',
-  'Personal Belongings',
+  'Accessories',
+  'Keys',
+  'Stationery',
   'Other',
 ];
 
@@ -15,9 +17,11 @@ export const ITEM_TYPES = {
 
 export const ITEM_STATUSES = {
   OPEN: 'open',
-  CLAIMED: 'claimed',
-  RESOLVED: 'resolved',
+  RETURNED: 'returned',
 };
+
+export const PAGE_SIZE = 12;
+export const DESCRIPTION_MIN = 10;
 
 export const STORAGE_BUCKET = 'item-images';
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB

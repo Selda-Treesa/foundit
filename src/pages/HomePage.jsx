@@ -4,6 +4,8 @@ import { ArrowRight, Search } from 'lucide-react';
 import ConfigNotice from '../components/ConfigNotice';
 import ItemCard from '../components/ItemCard';
 import LoadingGrid from '../components/LoadingGrid';
+import { getCategoryIcon } from '../components/ItemImage';
+import { CATEGORIES } from '../utils/constants';
 import { fetchRecentItems } from '../services/itemsService';
 import { isSupabaseConfigured } from '../services/supabase';
 import { toUserFriendlyError } from '../utils/errors';
@@ -64,12 +66,16 @@ export default function HomePage() {
           A little place for lost things to find their way home.
         </p>
 
+        <p className="hero-lead">
+          The campus lost and found. Search what people have handed in, or post what you are missing. No account needed.
+        </p>
+
         <div className="hero-actions">
           <Link to="/report/lost" className="btn btn-primary">
-            Report Lost
+            Report Lost Item
           </Link>
           <Link to="/report/found" className="btn btn-secondary">
-            Report Found
+            Report Found Item
           </Link>
         </div>
 
@@ -84,7 +90,8 @@ export default function HomePage() {
             <input
               type="search"
               className="text-input search-input"
-              placeholder="Search by item name or description…"
+              aria-label="Search listings"
+              placeholder="Search by item name or description"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -102,7 +109,7 @@ export default function HomePage() {
               Recently reported
             </h2>
             <p className="section-subtitle">
-              Latest open notices posted on campus without an account.
+              The latest active lost and found listings.
             </p>
           </div>
           <Link to="/browse" className="section-link">
@@ -164,6 +171,25 @@ export default function HomePage() {
         )}
       </section>
 
+      <section className="home-section" aria-labelledby="categories-heading">
+        <div className="section-header">
+          <h2 id="categories-heading" className="section-title">Browse by category</h2>
+        </div>
+        <ul className="category-list">
+          {CATEGORIES.map((category) => {
+            const Icon = getCategoryIcon(category);
+            return (
+              <li key={category}>
+                <Link to={`/browse?category=${encodeURIComponent(category)}`} className="category-link">
+                  <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
+                  {category}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
       <section className="home-section" aria-labelledby="how-heading">
         <div className="section-header">
           <div>
@@ -177,32 +203,25 @@ export default function HomePage() {
         </div>
 
         <div className="ledger-grid">
-          <div className="ledger-item">
-            <p className="ledger-index tabular-nums">01</p>
-            <h3 className="ledger-title">Post a clear note</h3>
-            <p className="ledger-text">
-              Share where and when an item was lost or found, plus a photograph if you
-              have one. Keep phone numbers and emails out of public descriptions.
-            </p>
-          </div>
+          {[
+            ['Post a clear report', 'Say what, where and when, and add a photo if you have one. You get a private code for managing the listing.'],
+            ['Find and connect', 'Search and filter the board. Lost reports are compared with found items. Contact the reporter or send a claim.'],
+            ['Close the loop', 'Once the item is back with its owner, the reporter marks it as returned and it leaves the board.'],
+          ].map(([title, text], index) => (
+            <div className="ledger-item" key={title}>
+              <p className="ledger-index tabular-nums">{index + 1}</p>
+              <h3 className="ledger-title">{title}</h3>
+              <p className="ledger-text">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
-          <div className="ledger-item">
-            <p className="ledger-index tabular-nums">02</p>
-            <h3 className="ledger-title">Search the archive</h3>
-            <p className="ledger-text">
-              Filter live database records by lost or found status, category, location,
-              or keywords from titles and descriptions.
-            </p>
-          </div>
-
-          <div className="ledger-item">
-            <p className="ledger-index tabular-nums">03</p>
-            <h3 className="ledger-title">Keep listings safe</h3>
-            <p className="ledger-text">
-              Visitors can read open listings and submit new reports, while edits,
-              deletions, and future private claim records stay protected.
-            </p>
-          </div>
+      <section className="cta-band" aria-labelledby="cta-heading">
+        <h2 id="cta-heading" className="section-title">Missing something, or holding someone else’s?</h2>
+        <div className="hero-actions">
+          <Link to="/report/lost" className="btn btn-primary">Report Lost Item</Link>
+          <Link to="/report/found" className="btn btn-secondary">Report Found Item</Link>
         </div>
       </section>
     </div>

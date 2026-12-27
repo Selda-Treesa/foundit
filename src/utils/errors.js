@@ -12,8 +12,16 @@ export function toUserFriendlyError(error, fallback = 'Something went wrong. Ple
     return message;
   }
 
+  if (code === 'PGRST202' || code === 'PGRST205' || code === '42703') {
+    return 'The database is out of date. Run supabase/migrations/003_day2.sql in the Supabase SQL Editor.';
+  }
+
+  if (code === '23514') {
+    return 'Some details were rejected by the database. Check each field and try again.';
+  }
+
   if (code === '42501' || message.toLowerCase().includes('row-level security')) {
-    return 'Permission denied by database policy. Make sure both SQL migration scripts (001_schema.sql and 002_storage.sql) have been executed in Supabase.';
+    return 'Permission denied by database policy. Check that all three SQL migrations have been run in Supabase.';
   }
 
   if (code === '42P01' || message.toLowerCase().includes('relation') && message.includes('does not exist')) {

@@ -3,6 +3,7 @@ import {
   ALLOWED_IMAGE_TYPES,
   CATEGORIES,
   DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
   ITEM_TYPES,
   LOCATION_MAX,
   LOCATION_MIN,
@@ -10,6 +11,7 @@ import {
   TITLE_MAX,
   TITLE_MIN,
 } from './constants';
+import { normalizePhone } from './phone';
 
 const HOSTED_IMAGE_URL_RE =
   /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/item-images\/uploads\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(jpg|jpeg|png|webp)$/;
@@ -95,11 +97,15 @@ export function validateItemForm(values) {
     errors.location = `Location must be ${LOCATION_MAX} characters or fewer.`;
   }
 
-  if (description.length > DESCRIPTION_MAX) {
+  if (description.trim().length < DESCRIPTION_MIN) {
+    errors.description = `Describe the item in at least ${DESCRIPTION_MIN} characters.`;
+  } else if (description.length > DESCRIPTION_MAX) {
     errors.description = `Description must be ${DESCRIPTION_MAX} characters or fewer.`;
   }
 
-  if (itemDate) {
+  if (!itemDate) {
+    errors.itemDate = 'Enter the date.';
+  } else {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(itemDate)) {
       errors.itemDate = 'Enter a valid date.';
     } else if (itemDate > getMaxSelectableDate()) {
@@ -114,6 +120,43 @@ export function validateItemForm(values) {
     }
   }
 
+  const contactName = (values.contactName || '').trim();
+  const email = (values.email || '').trim();
+  if (contactName.length < 2 || contactName.length > 80) {
+    errors.contactName = 'Enter your name (2 to 80 characters).';
+  }
+  if (values.whatsappConsent && !normalizePhone(values.whatsapp)) {
+    errors.whatsapp = 'Enter a valid number with country code, for example +91 98765 43210.';
+  }
+  if (email && !isValidEmail(email)) {
+    errors.email = 'Enter a valid email address.';
+  }
+  if (values.emailConsent && !email) {
+    errors.email = 'Enter the email address people should use.';
+  }
+  if (type === ITEM_TYPES.LOST && !values.whatsappConsent && !(values.emailConsent && email)) {
+    errors.contactMethod =
+      'Allow WhatsApp or email contact, so a finder has a way to reach you.';
+  }
+
+  return errors;
+}
+
+export function isValidEmail(value) {
+  const email = (value || '').trim();
+  return email.length <= 254 && /^[^@\s?&#]+@[^@\s?&#]+\.[^@\s?&#]+$/.test(email);
+}
+
+export function validateClaim({ name, email, message, details }) {
+  const errors = {};
+  const n = name.trim();
+  const m = message.trim();
+  if (n.length < 2 || n.length > 120) errors.name = 'Enter your name.';
+  if (!isValidEmail(email)) errors.email = 'Enter a valid email address.';
+  if (m.length < 20 || m.length > 1500) {
+    errors.message = 'Explain why it is yours in 20 to 1500 characters.';
+  }
+  if (details.trim().length > 1000) errors.details = 'Keep this to 1000 characters.';
   return errors;
 }
 
@@ -124,7 +167,7 @@ export function validateItemForm(values) {
 export function sanitizeSearchTerm(raw) {
   if (!raw || typeof raw !== 'string') return '';
   return raw
-    .replace(/[,()*%\\'"`]/g, ' ')
+    .replace(/[,()*%_\\'"`]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
@@ -137,4 +180,9 @@ export function isValidUuid(value) {
       value.trim()
     )
   );
+}
+
+/** Escapes LIKE wildcards so a location matches itself exactly (case-insensitively). */
+export function escapeLike(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
 }

@@ -10,6 +10,12 @@ export default function Header() {
     setMenuOpen(false);
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <header className="site-header">
       <div className="container site-header-inner">
@@ -44,10 +50,6 @@ export default function Header() {
             Report Found
           </NavLink>
         </nav>
-
-        <Link to="/report/found" className="btn btn-primary btn-sm header-cta">
-          Post a Listing
-        </Link>
 
         <button
           type="button"

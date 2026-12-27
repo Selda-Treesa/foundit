@@ -26,7 +26,7 @@ export default function ReportPage({ defaultType = ITEM_TYPES.LOST }) {
       ) : null}
 
       <div className="report-layout">
-        <ReportForm initialType={defaultType} />
+        <ReportForm type={defaultType} />
 
         <aside className="report-aside" aria-label="Posting guidelines">
           <h2 className="report-aside-title">Before you post</h2>
@@ -39,13 +39,9 @@ export default function ReportPage({ defaultType = ITEM_TYPES.LOST }) {
               Do not enter phone numbers, email addresses, or student ID numbers in the
               public description.
             </li>
-            <li>
-              Photographs are optional and limited to JPG, PNG, or WEBP files up to 5 MB.
-            </li>
-            <li>
-              Visitors cannot edit or remove published listings. Double-check your details
-              before submitting.
-            </li>
+            <li>Photographs are optional: JPG, PNG or WEBP up to 5 MB.</li>
+            <li>Listings cannot be edited after posting, so check your details first.</li>
+            <li>Keep the management code you receive. You need it to mark the item as returned.</li>
           </ul>
         </aside>
       </div>

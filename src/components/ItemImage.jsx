@@ -7,6 +7,8 @@ import {
   Smartphone,
   Watch,
   Briefcase,
+  KeyRound,
+  PenLine,
 } from 'lucide-react';
 
 function getCategoryIcon(category) {
@@ -15,18 +17,24 @@ function getCategoryIcon(category) {
       return Smartphone;
     case 'Accessories':
       return Watch;
-    case 'Books & Stationery':
+    case 'Books and Notes':
       return BookOpen;
+    case 'Keys':
+      return KeyRound;
+    case 'Stationery':
+      return PenLine;
     case 'Clothing':
       return Shirt;
-    case 'ID Cards & Documents':
+    case 'ID Cards':
       return CreditCard;
-    case 'Personal Belongings':
+    case 'Bags':
       return Briefcase;
     default:
       return Package;
   }
 }
+
+export { getCategoryIcon };
 
 export default function ItemImage({ src, alt, category, className = 'item-card-img' }) {
   const [failed, setFailed] = useState(false);
