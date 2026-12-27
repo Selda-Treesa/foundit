@@ -71,11 +71,8 @@ export default function HomePage() {
         </p>
 
         <div className="hero-actions">
-          <Link to="/report/lost" className="btn btn-primary">
-            Report Lost Item
-          </Link>
-          <Link to="/report/found" className="btn btn-secondary">
-            Report Found Item
+          <Link to="/post" className="btn btn-primary">
+            Post an Item
           </Link>
         </div>
 
@@ -137,14 +134,6 @@ export default function HomePage() {
               Once Supabase is connected and the schema scripts are executed, live campus
               listings will appear here automatically.
             </p>
-            <div className="state-panel-actions">
-              <Link to="/report/lost" className="btn btn-outline">
-                Preview Report Form
-              </Link>
-              <Link to="/browse" className="btn btn-secondary">
-                Open Browse Page
-              </Link>
-            </div>
           </div>
         ) : items.length === 0 ? (
           <div className="state-panel">
@@ -154,11 +143,8 @@ export default function HomePage() {
               campus, add the first listing.
             </p>
             <div className="state-panel-actions">
-              <Link to="/report/lost" className="btn btn-primary">
-                Report Lost
-              </Link>
-              <Link to="/report/found" className="btn btn-secondary">
-                Report Found
+              <Link to="/post" className="btn btn-primary">
+                Post an Item
               </Link>
             </div>
           </div>
@@ -217,13 +203,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="cta-band" aria-labelledby="cta-heading">
-        <h2 id="cta-heading" className="section-title">Missing something, or holding someone else’s?</h2>
-        <div className="hero-actions">
-          <Link to="/report/lost" className="btn btn-primary">Report Lost Item</Link>
-          <Link to="/report/found" className="btn btn-secondary">Report Found Item</Link>
-        </div>
-      </section>
     </div>
   );
 }

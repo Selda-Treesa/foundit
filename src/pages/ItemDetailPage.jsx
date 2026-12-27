@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import ConfigNotice from '../components/ConfigNotice';
 import ItemImage from '../components/ItemImage';
 import ContactPanel from '../components/ContactPanel';
 import ClaimForm from '../components/ClaimForm';
-import ReturnPanel from '../components/ReturnPanel';
+import ManagePanel from '../components/ManagePanel';
 import MatchList from '../components/MatchList';
 import { fetchItemById } from '../services/itemsService';
 import { isSupabaseConfigured } from '../services/supabase';
@@ -225,20 +224,14 @@ export default function ItemDetailPage() {
                     : 'This owner has no contact option. Post a found report so they can spot it.'}
                 </p>
                 <div className="banner-actions">
-                  <Link to="/report/found" className="btn btn-outline btn-sm">Post a found report</Link>
+                  <Link to="/post?type=found" className="btn btn-outline btn-sm">Post a found report</Link>
                 </div>
               </div>
             )}
           </div>
 
-          <ReturnPanel key={item.id} itemId={item.id} />
+          <ManagePanel key={item.id} itemId={item.id} />
 
-          <div className="detail-actions">
-            <Link to="/browse" className="btn btn-quiet">
-              <ArrowLeft size={16} aria-hidden="true" />
-              Back to Browse
-            </Link>
-          </div>
         </div>
       </article>
 

@@ -1,82 +1,37 @@
 # FoundIt
 
-A campus lost and found. A little place for lost things to find their way home.
+A campus lost and found. Post lost or found items, search them, contact the poster and send private claims. No accounts.
 
-Students report lost and found items, search them, contact the reporter, send private claims and mark items as returned. There are no accounts.
+Built with React, Vite and Supabase.
 
-## Stack
+## Setup
 
-React + Vite (JavaScript), React Router, plain CSS, Lucide React, react-icons (WhatsApp icon), Supabase Postgres and Storage.
-
-## Run it (Windows PowerShell, Node 18 or newer)
+1. Create a Supabase project. In the SQL Editor, run the files in `supabase/migrations/` in order, 001 to 004. If you re-run an earlier file, run the later ones again.
+2. Copy `.env.example` to `.env` and add your project URL and anon (publishable) key. Never use the service_role key.
+3. Run:
 
 ```powershell
 npm install
-Copy-Item .env.example .env   # then fill in the two values
-npm run dev                   # http://localhost:3000
+npm run dev      # http://localhost:3000
 npm test
 npm run build
-npm run preview
 ```
 
-| Variable | Value |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Project URL |
-| `VITE_SUPABASE_ANON_KEY` | anon or publishable key. Never the service_role or a secret key. |
+To deploy on Vercel, import the repository and add the same two environment variables.
 
-## Supabase setup
+## Managing a listing
 
-In **SQL Editor**, run in this order (skip any already run):
+Posting shows a management code once; only its hash is stored. Enter it on the listing page to **Remove Listing** or **Mark as Returned**. Both hide the listing and keep the database record. If the code is lost, change `status` in the Supabase dashboard.
 
-1. `supabase/migrations/001_schema.sql`
-2. `supabase/migrations/002_storage.sql`
-3. `supabase/migrations/003_day2.sql`
+## Security
 
-Do not re-run 001 after 003: it restores the old insert access and policies. If you do, run 003 again.
-
-003 renames old categories and turns `resolved` rows into `returned`. In **Storage**, check `item-images` is public with a 5 MB limit for JPEG, PNG and WEBP, and that its only policy is the anonymous INSERT one.
-
-## Architecture
-
-```text
-pages/       routes           components/  UI (forms, contact, claim, return, matches)
-services/    all Supabase calls
-utils/       pure logic (matching.js, phone.js, validation.js)
-```
-
-## Database and security
-
-| Data | Public access |
-| --- | --- |
-| `items` | Read rows with status `open` only. No direct insert, update or delete. |
-| `item_contacts` (name, number, email, code hash) | None. |
-| `claims` | Insert only, for open found listings. No read. |
-| `item-images` | Upload a new file under `uploads/<uuid>`. No overwrite, delete or listing. |
-
-Visitors reach private data only through `security definer` functions:
-
-- `create_listing` validates and saves the listing and its contacts in one transaction, and returns a random management code. Only its SHA-256 hash is stored.
-- `get_listing_contact` returns one consented number or email for one open listing, when a button is clicked.
-- `mark_item_returned` changes `open` to `returned` if the code matches. The row is kept.
-
-## Matching
-
-Runs in the browser, for a lost report against open found listings. No AI.
-
-`score = category 25 + name 30 + description 20 + location 15 + date 10`
-
-Name, description and location use shared words after removing filler words and mapping a few synonyms. Date decays over 14 days and is zero if the item was found well before it was lost. A result needs a score of 45 or more **and** a shared word in the name or description that is not just a colour or size.
+- The public can read open listings only. Contacts and management codes are private.
+- Changes go through database functions; there is no direct public update or delete.
+- Limits per IP address: 10 listings and 10 claims an hour, 30 contact requests an hour, 5 wrong codes in 15 minutes.
 
 ## Limitations
 
-- No identity verification. Anyone with a management code can close that listing.
-- A lost code cannot be recovered; an administrator sets `status = 'returned'` in the dashboard. The same applies to listings created before 003.
-- Contact consent means any visitor can request that contact, including a script. There is no rate limit or CAPTCHA, so spam listings and claims are possible.
-- No notifications. Claims are reviewed in the Supabase dashboard.
-- Images of returned listings stay in Storage and load for anyone who kept the URL. Failed submissions can leave unused files.
-- Matching is word-based, misses differently worded items, and considers the newest 2000 found listings.
-- WhatsApp uses click-to-chat (`wa.me`), not the Business API. Each side can see the other's number.
-
-## Deploy to Vercel
-
-Import the repository (preset: Vite), add the two environment variables, and deploy. `vercel.json` makes direct links such as `/items/<id>` work.
+- No CAPTCHA, and photo uploads are not rate limited.
+- People on one campus network may share an IP address, and so share limits.
+- A submitted image link is not checked against your own project's address.
+- Photos of closed listings stay reachable by their direct link.
