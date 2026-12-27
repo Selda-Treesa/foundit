@@ -520,3 +520,34 @@
     gap: 12px;
   }
 }
+
+/* Day 2 */
+.hero-lead { margin-top: 12px; max-width: 540px; color: var(--text-muted); }
+.category-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }
+.category-link { display: flex; align-items: center; gap: 12px; min-height: 52px;
+  border-bottom: 1px solid var(--border-subtle); font-weight: 500; }
+.category-link:hover { color: var(--primary-dark); border-bottom-color: var(--primary-dark); }
+.cta-band { margin-top: 56px; padding: 36px 24px; background: var(--bg-secondary); border-radius: var(--radius-md); }
+.fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fieldset legend { margin-bottom: 8px; padding: 0; }
+.type-option:focus-within { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.type-option { cursor: pointer; }
+.panel-title { font-family: var(--font-serif); font-size: 1.25rem; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; font-size: 0.875rem; }
+.check-row input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary-dark); }
+.action-block, .return-block { margin-top: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.return-block { border-top: 1px solid var(--border-subtle); padding-top: 20px; }
+.action-block > .report-form-card, .action-block > .banner, .return-form { width: 100%; }
+.contact-block { display: flex; flex-direction: column; gap: 8px; }
+.contact-block .detail-actions { margin-top: 0; }
+.manage-code { font-family: var(--font-mono); font-size: 0.95rem; user-select: all; overflow-wrap: anywhere; }
+.match-grid { list-style: none; margin: 0; padding: 0; }
+.match-cell { display: flex; flex-direction: column; gap: 8px; }
+.match-cell .item-card { flex: 1; }
+.match-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 0.875rem; }
+.match-reasons { width: 100%; font-size: 0.8125rem; color: var(--text-muted); }
+.load-more { display: flex; justify-content: center; margin-top: 28px; }
+.report-success { min-width: 0; }
+.report-success .items-grid { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+.detail-title, .item-card-title { overflow-wrap: anywhere; }

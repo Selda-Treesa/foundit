@@ -7,7 +7,7 @@ export default function ItemCard({ item }) {
   const typeClass = item.type === 'found' ? 'type-label-found' : 'type-label-lost';
 
   return (
-    <Link to={`/items/${item.id}`} className="item-card">
+    <Link to={`/items/${item.id}`} className={`item-card item-card-${item.type}`}>
       <div className="item-card-media">
         <ItemImage
           src={item.image_url}
@@ -32,7 +32,7 @@ export default function ItemCard({ item }) {
           <span className="item-card-location" title={item.location}>
             {item.location}
           </span>
-          <span className="tabular-nums">{formatDate(item.item_date)}</span>
+          <span className="item-card-date">Reported {formatDate(item.created_at)}</span>
         </div>
       </div>
     </Link>

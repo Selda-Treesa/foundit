@@ -578,3 +578,13 @@
     flex-direction: column;
   }
 }
+
+/* Day 2 */
+.item-card-lost { border-top: 3px solid var(--lost-ink); }
+.item-card-found { border-top: 3px solid var(--found-ink); }
+.item-card-date { font-family: var(--font-mono); font-size: 0.75rem; }
+.btn-whatsapp { background: #25d366; color: #06301a; font-weight: 600; white-space: normal; }
+.btn-whatsapp:hover:not(:disabled) { background: #1ebe5a; }
+.text-link { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 4px; }
+.skip-link { position: absolute; left: -9999px; z-index: 30; padding: 10px 16px; background: var(--bg-elevated); }
+.skip-link:focus { left: 8px; top: 8px; }
