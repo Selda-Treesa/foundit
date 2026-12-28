@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import FinderClaims from './FinderClaims';
 import Field from './Field';
 import { manageListing } from '../services/itemsService';
 import { readManageCode } from '../utils/manageCodes';
@@ -71,6 +72,7 @@ export default function ManagePanel({ itemId }) {
           </button>
         </form>
       ) : null}
+      {action === 'return' ? <FinderClaims itemId={itemId} code={code} /> : null}
     </section>
   );
 }

@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage';
 import BrowsePage from './pages/BrowsePage';
 import PostPage from './pages/PostPage';
 import ItemDetailPage from './pages/ItemDetailPage';
+import AdminPage from './pages/AdminPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/report/found" element={<Navigate to="/post?type=found" replace />} />
           <Route path="/report/*" element={<Navigate to="/post" replace />} />
           <Route path="/items/:id" element={<ItemDetailPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

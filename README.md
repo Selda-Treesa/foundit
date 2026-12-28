@@ -35,3 +35,9 @@ Posting shows a management code once; only its hash is stored. Enter it on the l
 - People on one campus network may share an IP address, and so share limits.
 - A submitted image link is not checked against your own project's address.
 - Photos of closed listings stay reachable by their direct link.
+
+## Claim review and admin (migration 005)
+1. Back up the database, then run `supabase/migrations/005_claims_admin.sql` in the SQL Editor, after 001–004.
+2. In Authentication, create your admin user and turn off public sign-ups.
+3. Run: `insert into public.admin_users select id from auth.users where email = 'you@college.edu';`
+4. Sign in at `/admin`. Finders review claims on their listing page under "Mark as Returned", using the management code.

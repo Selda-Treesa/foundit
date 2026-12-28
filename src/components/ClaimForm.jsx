@@ -39,7 +39,9 @@ export default function ClaimForm({ itemId }) {
       setSubmitError(
         err.code === '42501'
           ? 'This listing is no longer accepting claims.'
-          : toUserFriendlyError(err)
+          : err.code === '23505'
+            ? 'You already have an active claim on this item.'
+            : toUserFriendlyError(err)
       );
     } finally {
       lock.current = false;
@@ -51,8 +53,7 @@ export default function ClaimForm({ itemId }) {
     return (
       <div className="banner banner-success" role="status">
         <p>
-          <strong>Claim sent.</strong> It is stored privately for the site administrator to review. The finder is not
-          notified automatically.
+          <strong>Claim sent.</strong> The finder or an administrator can review it. No notification is sent; if approved, they will email you.
         </p>
       </div>
     );
@@ -62,7 +63,7 @@ export default function ClaimForm({ itemId }) {
     <form className="report-form-card form-grid" onSubmit={handleSubmit} noValidate>
       <h2 className="panel-title">Claim this item</h2>
       <p className="form-hint">
-        Only the site administrator can read claims. They are not shown on the site or sent to the finder.
+        Your name, email and answers are shared privately with the finder and the site administrator. They are never shown publicly.
       </p>
       {submitError ? <div className="banner banner-error" role="alert">{submitError}</div> : null}
       <Field id="claim-name" label="Your name" required error={errors.name}>
