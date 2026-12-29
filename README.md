@@ -1,5 +1,7 @@
 # FoundIt
 
+> **Upgrading:** run `supabase/migrations/006_admin_console.sql` after 005, then deploy the frontend.
+
 A campus lost and found. Post lost or found items, search them, contact the poster and send private claims. No accounts.
 
 Built with React, Vite and Supabase.

@@ -56,8 +56,9 @@ if (!rawUrl || !rawAnonKey) {
 } else {
   supabase = createClient(rawUrl, rawAnonKey, {
     auth: {
-      persistSession: false,
-      autoRefreshToken: false,
+      persistSession: true,
+      autoRefreshToken: true,
+      storage: globalThis.sessionStorage,
       detectSessionInUrl: false,
     },
   });

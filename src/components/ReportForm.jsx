@@ -233,6 +233,7 @@ export default function ReportForm({ type, onTypeChange }) {
         <Field id="email" label="Email (optional)" error={errors.email}>
           {(a) => <input {...a} {...bind('email')} type="email" className="text-input" maxLength={254} autoComplete="email" />}
         </Field>
+        <p className="form-hint">Campus administrators can see the contact details you submit, even if you do not share them publicly.</p>
         <label className="check-row">
           <input type="checkbox" checked={values.emailConsent} disabled={busy}
             onChange={(e) => set('emailConsent', e.target.checked)} />
